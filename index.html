@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rock Adoption Centre</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#aee1f9;--grass:#4f9d4a;--ink:#1d2433;--card:#fff;--pop:#ffcf33}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--sky:#18213d;--grass:#285c35;--ink:#f3f5ff;--card:#27314f}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(var(--sky) 68%,var(--grass) 68%);color:var(--ink);font:18px/1.5 "Atkinson Hyperlegible",sans-serif;text-align:center;padding:24px 16px}
+h1{font:clamp(2.2rem,10vw,4rem)/1 "Bagel Fat One",cursive;margin:0 0 8px}
+p{margin:6px auto;max-width:34ch}
+#stage{height:270px;display:flex;align-items:flex-end;justify-content:center}
+#rock{position:relative;width:220px;height:165px;border:4px solid #1d2433;background:#999;cursor:pointer;padding:0}
+#rock.hop{animation:hop .4s}
+@keyframes hop{40%{transform:translateY(-30px) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){#rock.hop{animation:none}}
+.eye{position:absolute;top:45px;width:44px;height:44px;background:#fff;border:3px solid #1d2433;border-radius:50%}
+.eye::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#1d2433;left:10px;top:10px;transform:translate(var(--x,0),var(--y,0))}
+#l{left:52px}#r{right:52px}
+#mouth{position:absolute;left:50%;top:106px;width:40px;height:18px;margin-left:-20px;border-bottom:4px solid #1d2433;border-radius:0 0 40px 40px}
+#hat{position:absolute;left:0;right:0;top:-48px;font-size:64px;line-height:1}
+#card{background:var(--card);border:4px solid #1d2433;border-radius:20px;max-width:420px;margin:28px auto 0;padding:16px}
+h2{font:1.8rem "Bagel Fat One",cursive;margin:0}
+.row button{font:700 1rem "Atkinson Hyperlegible",sans-serif;background:var(--pop);color:#1d2433;border:3px solid #1d2433;border-radius:99px;padding:10px 16px;margin:6px 4px;cursor:pointer}
+button:focus-visible{outline:4px solid #e5484d;outline-offset:3px}
+#says{min-height:3em;font-weight:700}
+</style>
+</head>
+<body>
+<h1>Rock Adoption Centre</h1>
+<p>Every rock deserves a home. Tap yours to pet it.</p>
+<div id="stage">
+  <button id="rock" aria-label="Pet the rock">
+    <span id="hat"></span><span class="eye" id="l"></span><span class="eye" id="r"></span><span id="mouth"></span>
+  </button>
+</div>
+<div id="card">
+  <h2 id="name"></h2>
+  <p id="bio"></p>
+  <p>Times petted: <b id="pets">0</b></p>
+  <p id="says" aria-live="polite"></p>
+  <div class="row">
+    <button id="hatBtn">Change hat</button>
+    <button id="newBtn">Adopt a different rock</button>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.random()*a.length|0];
+const names=["Gary","Susan","Big Trevor","Pebbles","Sir Crumbs","Kevin","Nugget","Aunty Linda"];
+const jobs=["Former doorstop.","Retired paperweight.","Claims to be a meteorite.","Once skipped across a pond twice.","Is wanted in three gardens.","Has a degree in sitting still."];
+const likes=["Loves moss.","Hates Mondays.","Scared of scissors.","Dreams of being a mountain.","Allergic to paper."];
+const lines=["…","rock on.","I felt that. Maybe.","Do that again in 1,000 years.","You’re gneiss.","I’m not crying, it’s erosion.","Don’t take me for granite."];
+const hats=["","🎩","👑","🧢","🎓","🍳","🐸"];
+const colors=["#a8a29e","#94a3b8","#c4a484","#b7a6c9","#9db8a0","#d99a8b"];
+let rock;
+function make(){
+  const n=()=>35+Math.random()*30|0;
+  return {name:pick(names),bio:pick(jobs)+" "+pick(likes),color:pick(colors),shape:`${n()}% ${n()}% 30% 30% / ${n()+15}% ${n()+15}% 35% 35%`,hat:0,pets:0};
+}
+function save(){try{localStorage.setItem("rock",JSON.stringify(rock))}catch(e){}}
+function show(){
+  $("name").textContent=rock.name;
+  $("bio").textContent=rock.bio;
+  $("pets").textContent=rock.pets;
+  $("hat").textContent=hats[rock.hat];
+  $("rock").style.background=rock.color;
+  $("rock").style.borderRadius=rock.shape;
+  save();
+}
+$("rock").onclick=()=>{
+  rock.pets++;
+  $("says").textContent=rock.pets%25==0?"🎉 "+rock.name+" now considers you family.":pick(lines);
+  $("rock").classList.remove("hop");void $("rock").offsetWidth;$("rock").classList.add("hop");
+  show();
+};
+$("hatBtn").onclick=()=>{rock.hat=(rock.hat+1)%hats.length;show()};
+$("newBtn").onclick=()=>{rock=make();$("says").textContent="A new friend has rolled in.";show()};
+addEventListener("pointermove",e=>{
+  document.querySelectorAll(".eye").forEach(el=>{
+    const b=el.getBoundingClientRect();
+    const a=Math.atan2(e.clientY-b.y-22,e.clientX-b.x-22);
+    el.style.setProperty("--x",Math.cos(a)*9+"px");
+    el.style.setProperty("--y",Math.sin(a)*9+"px");
+  });
+});
+try{rock=JSON.parse(localStorage.getItem("rock"))}catch(e){}
+rock=rock||make();
+show();
+</script>
+</body>
+</html>
